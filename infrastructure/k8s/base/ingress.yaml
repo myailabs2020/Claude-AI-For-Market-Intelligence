@@ -1,0 +1,30 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: semi-intel-ingress
+  annotations:
+    # AWS ALB Controller annotations would go here
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+spec:
+  ingressClassName: alb # or nginx
+  rules:
+    - host: platform.semi-intel.com
+      http:
+        paths:
+          # Frontend Route
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web-ui
+                port:
+                  number: 80
+          # API Route (for client-side calls if needed, though mostly server-side now)
+          - path: /api/v1
+            pathType: Prefix
+            backend:
+              service:
+                name: api
+                port:
+                  number: 8000

@@ -1,0 +1,91 @@
+version: '3.8'
+
+services:
+  # The Core Orchestrator API
+  api:
+    build: .
+    container_name: semi-orchestrator
+    ports:
+      - "8000:8000"
+    environment:
+      - APP_ENV=local
+      - POSTGRES_SERVER=db
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_DB=semi_intel_db
+      # Make sure to set your ANTHROPIC KEY in a local .env file
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY} 
+    depends_on:
+      - db
+    volumes:
+      - .:/app  # Hot reload logic
+
+  # The Database
+  db:
+    image: postgres:15-alpine
+    container_name: semi-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_DB=semi_intel_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    container_name: semi-redis
+    ports:
+      - "6379:6379"
+
+  mcp-drive:
+    build: ../mcp-servers/mcp-drive
+    restart: always 
+    deploy:
+      resources:
+        limits:
+          memory: 512M 
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/sse"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  mcp-rag:
+    build: ../mcp-servers/mcp-rag
+    restart: always
+    environment:
+      - PINECONE_API_KEY=${PINECONE_API_KEY}
+      - TOKENIZERS_PARALLELISM=false 
+
+  worker:
+    build: .
+    container_name: semi-worker
+    command: celery -A app.worker.celery_app worker --loglevel=info
+    environment:
+      - APP_ENV=local
+      - REDIS_URL=redis://redis:6379/0
+      - POSTGRES_SERVER=db
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+    depends_on:
+      - redis
+      - db
+
+  # 2. Operations MCPs
+  mcp-fireflies:
+    build: ../mcp-servers/mcp-fireflies
+    container_name: mcp-fireflies
+    environment:
+      - FIREFLIES_API_KEY=${FIREFLIES_API_KEY}
+      - PORT=8000
+
+  mcp-hubspot:
+    build: ../mcp-servers/mcp-hubspot
+    container_name: mcp-hubspot
+    environment:
+      - HUBSPOT_ACCESS_TOKEN=${HUBSPOT_ACCESS_TOKEN}
+      - PORT=8000
+      
+volumes:
+  postgres_data:

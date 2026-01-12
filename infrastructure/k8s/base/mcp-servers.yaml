@@ -1,0 +1,148 @@
+# --- MCP Drive ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-drive
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mcp-drive
+  template:
+    metadata:
+      labels:
+        app: mcp-drive
+    spec:
+      containers:
+        - name: mcp-drive
+          image: ghcr.io/your-org/mcp-drive:latest
+          envFrom:
+            - configMapRef:
+                name: semi-intel-config
+          volumeMounts:
+            - name: google-creds
+              mountPath: "/app/service_account.json"
+              subPath: "gdrive_service_account.json"
+              readOnly: true
+      volumes:
+        - name: google-creds
+          secret:
+            secretName: semi-intel-secrets
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp-drive
+spec:
+  selector:
+    app: mcp-drive
+  ports:
+    - port: 8000
+
+---
+# --- MCP RAG ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-rag
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mcp-rag
+  template:
+    metadata:
+      labels:
+        app: mcp-rag
+    spec:
+      containers:
+        - name: mcp-rag
+          image: ghcr.io/your-org/mcp-rag:latest
+          env:
+            - name: PINECONE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: semi-intel-secrets
+                  key: PINECONE_API_KEY
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp-rag
+spec:
+  selector:
+    app: mcp-rag
+  ports:
+    - port: 8000
+
+---
+# --- MCP Fireflies ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-fireflies
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mcp-fireflies
+  template:
+    metadata:
+      labels:
+        app: mcp-fireflies
+    spec:
+      containers:
+        - name: mcp-fireflies
+          image: ghcr.io/your-org/mcp-fireflies:latest
+          env:
+            - name: FIREFLIES_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: semi-intel-secrets
+                  key: FIREFLIES_API_KEY
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp-fireflies
+spec:
+  selector:
+    app: mcp-fireflies
+  ports:
+    - port: 8000
+
+---
+# --- MCP HubSpot ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-hubspot
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mcp-hubspot
+  template:
+    metadata:
+      labels:
+        app: mcp-hubspot
+    spec:
+      containers:
+        - name: mcp-hubspot
+          image: ghcr.io/your-org/mcp-hubspot:latest
+          env:
+            - name: HUBSPOT_ACCESS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: semi-intel-secrets
+                  key: HUBSPOT_ACCESS_TOKEN
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp-hubspot
+spec:
+  selector:
+    app: mcp-hubspot
+  ports:
+    - port: 8000

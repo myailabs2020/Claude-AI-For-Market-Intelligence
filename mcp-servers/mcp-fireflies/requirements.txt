@@ -1,0 +1,7 @@
+mcp
+gql
+requests
+python-dotenv
+uvicorn
+fastapi
+tenacity>=8.2.0

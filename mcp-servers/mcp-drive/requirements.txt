@@ -1,0 +1,12 @@
+mcp
+google-api-python-client
+google-auth-httplib2
+google-auth-oauthlib
+pypdf            
+tenacity         
+python-dotenv
+uvicorn
+fastapi
+pdfplumber>=0.10.0
+pytesseract
+pillow

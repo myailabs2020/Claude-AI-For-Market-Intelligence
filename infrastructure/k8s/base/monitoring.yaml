@@ -1,0 +1,76 @@
+# --- OTel Collector Config ---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: otel-collector-conf
+data:
+  otel-collector-config.yaml: |
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+          http:
+    processors:
+      batch:
+    exporters:
+      # Option A: Send to Jaeger (Self-Hosted)
+      otlp/jaeger:
+        endpoint: "jaeger-collector:4317"
+        tls:
+          insecure: true
+      # Option B: Logging (Debug)
+      logging:
+        loglevel: debug
+    service:
+      pipelines:
+        traces:
+          receivers: [otlp]
+          processors: [batch]
+          exporters: [otlp/jaeger, logging]
+
+---
+# --- OTel Collector Deployment ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: otel-collector
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: otel-collector
+  template:
+    metadata:
+      labels:
+        app: otel-collector
+    spec:
+      containers:
+        - name: otel-collector
+          image: otel/opentelemetry-collector:0.88.0
+          command: ["--config=/conf/otel-collector-config.yaml"]
+          ports:
+            - containerPort: 4317 # gRPC
+            - containerPort: 4318 # HTTP
+          volumeMounts:
+            - mountPath: /conf
+              name: otel-collector-conf-vol
+      volumes:
+        - name: otel-collector-conf-vol
+          configMap:
+            name: otel-collector-conf
+            items:
+              - key: otel-collector-config.yaml
+                path: otel-collector-config.yaml
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: otel-collector
+spec:
+  selector:
+    app: otel-collector
+  ports:
+    - port: 4317
+      name: grpc
+    - port: 4318
+      name: http

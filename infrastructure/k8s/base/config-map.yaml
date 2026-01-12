@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: semi-intel-config
+data:
+  APP_ENV: "production"
+  # Service Discovery URLs
+  REDIS_URL: "redis://redis-master:6379/0" # Assuming Helm chart for Redis
+  POSTGRES_SERVER: "postgres-service"      # External Name or RDS Endpoint
+  BACKEND_URL: "http://api:8000"
+  # MCP URLs for the Orchestrator
+  MCP_DRIVE_URL: "http://mcp-drive:8000/sse"
+  MCP_RAG_URL: "http://mcp-rag:8000/sse"
+  MCP_FIREFLIES_URL: "http://mcp-fireflies:8000/sse"
+  MCP_HUBSPOT_URL: "http://mcp-hubspot:8000/sse"

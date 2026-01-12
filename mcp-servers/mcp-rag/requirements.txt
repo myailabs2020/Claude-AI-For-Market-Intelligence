@@ -1,0 +1,8 @@
+mcp
+pinecone-client
+sentence-transformers
+python-dotenv
+uvicorn
+fastapi
+langchain-text-splitters    
+pinecone-text
